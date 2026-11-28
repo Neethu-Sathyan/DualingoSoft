@@ -1,0 +1,19 @@
+{
+  "name": "dualigosoft",
+  "version": "1.0.0",
+  "description": "DualigoSoft - a Duolingo-style app that teaches Python and C++ with a streak & retention system",
+  "main": "server/index.js",
+  "type": "commonjs",
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "start": "node --no-warnings server/index.js",
+    "dev": "DEV_TOOLS=1 node --no-warnings server/index.js",
+    "test": "node --no-warnings --test test/*.test.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "express": "^4.21.2",
+    "jsonwebtoken": "^9.0.2",
+    "web-push": "^3.6.7"
+  }
+}

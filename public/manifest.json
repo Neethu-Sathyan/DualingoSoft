@@ -1,0 +1,9 @@
+{
+  "name": "DualigoSoft",
+  "short_name": "DualigoSoft",
+  "start_url": "/#/home",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#58cc02",
+  "icons": [{ "src": "/icons/icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}
