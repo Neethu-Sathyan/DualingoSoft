@@ -49,7 +49,7 @@ export function FriendsScreen() {
         h('div', { class: 'center' }, h('div', { style: { fontSize: '22px', fontWeight: 900, color: fr.friendStreak ? 'var(--purple)' : 'var(--muted)' } }, `🤝 ${fr.friendStreak}`), h('div', { class: 'muted', style: { fontSize: '11px', fontWeight: 800 } }, 'TOGETHER')))))
         : h('div', { class: 'card center' }, h('div', { style: { fontSize: '48px' } }, '👯'), h('p', { class: 'muted' }, 'No friends yet. Share your link to start your first Friend Streak!')),
 
-      h('div', { class: 'section-title' }, 'Leaderboard'),
+      h('div', { class: 'section-title' }, 'Leaderboard', h('button', { class: 'link-btn', style: { float: 'right', padding: 0, fontSize: '12px' }, onClick: () => nav('/leaderboard') }, 'All rankings ›')),
       h('div', { class: 'card' }, f.leaderboard.map((p, i) => h('div', { class: 'lb-row' + (p.me ? ' me' : '') },
         h('div', { class: 'rank' }, i < 3 ? ['🥇', '🥈', '🥉'][i] : String(i + 1)),
         Avatar(p.name),

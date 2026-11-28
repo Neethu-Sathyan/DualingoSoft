@@ -18,6 +18,7 @@ import { FriendsScreen, acceptInviteRoute } from './screens/friends.js';
 import { ProfileScreen } from './screens/profile.js';
 import { HistoryScreen, AttemptScreen } from './screens/history.js';
 import { InboxScreen } from './screens/inbox.js';
+import { LeaderboardScreen } from './screens/leaderboard.js';
 
 const app = document.getElementById('app');
 configureEvents({ nav, markComebackSeen });
@@ -37,6 +38,7 @@ const ROUTES = [
   [/^\/history$/, HistoryScreen],
   [/^\/history\/(\d+)$/, AttemptScreen, { keys: ['id'] }],
   [/^\/inbox$/, InboxScreen],
+  [/^\/leaderboard$/, LeaderboardScreen],
 ];
 
 let current = null;

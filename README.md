@@ -14,7 +14,7 @@ npm install
 npm run dev        # http://localhost:3000, with the time-travel dev panel in Settings
 # or
 npm start          # production mode, no dev tools
-npm test           # 13 API/streak-engine tests
+npm test           # 14 API/streak-engine/leaderboard tests
 ```
 
 Open <http://localhost:3000> on your phone or in a mobile-sized browser window. The database is created at `data/dualigosoft.db` on first run.
@@ -32,6 +32,7 @@ Run `npm run dev`, then go to **Settings → Developer tools**. You can:
 | **+100 coins**, then Instant Repair | "Streak Restored!" celebration |
 | **+8 days** | Welcome Back screen with the Comeback Bonus (double coins & XP) |
 | **+1 hour** / **Run reminders** | Reminder nudges in the 🔔 inbox |
+| Sign up 2-3 accounts (e.g. in private windows), finish lessons, add each other as friends | The 🏆 **Ranks** tab fills up: podium, your rank, Everyone vs Friends |
 
 Time travel moves the server clock for everyone, so use it only locally. **Reset clock** puts it back.
 
@@ -65,7 +66,14 @@ Time travel moves the server clock for everyone, so use it only locally. **Reset
    - **100 days:** Hall of Fame and a spot on the public leaderboard
 
    A progress bar shows how close you are ("2 days away from Streak Society"), and each unlock gets a celebration screen.
-7. **Resurrection:** after 7+ inactive days the user is marked Lapsed. When they return, they see a **Welcome Back** screen ("Your 5-day streak is waiting…") with a double coins & XP bonus for the day, "You were 2 days away from Streak Society", and the option to win the streak back. The tone is upbeat, with no shaming.
+7. **Leaderboards (🏆 Ranks tab):** see how you rank against **everyone** or just **your friends**, on four boards:
+   - **🔥 Streak:** current streak (ties broken by longest streak)
+   - **📚 Level:** pick a course (Python or C++) and a level (Beginner, Intermediate or Advanced). You're ranked by level points, which are the sum of your best score on each lesson in that level (max 15 points per level), with ties broken by lessons finished.
+   - **🏆 Longest:** best streak ever
+   - **⚡ XP:** total XP across all courses
+
+   Each board shows a top-3 podium, a ranked list with milestone badges (🔥 💎 🏆), and a pinned "You're #N" bar that tells you how far you are from the person above you (for example "3 more days to pass Asha"). Ties share a rank, and your last choice of board is remembered.
+8. **Resurrection:** after 7+ inactive days the user is marked Lapsed. When they return, they see a **Welcome Back** screen ("Your 5-day streak is waiting…") with a double coins & XP bonus for the day, "You were 2 days away from Streak Society", and the option to win the streak back. The tone is upbeat, with no shaming.
 
 ### Tech details
 - **Timezone-correct:** each user's IANA timezone is stored. All streak dates are the user's *local* calendar dates computed on the server, so streaks reset at the user's local midnight regardless of server location or device clock.
@@ -91,7 +99,8 @@ server/
   app.js          Express routes (auth, lessons, history, streak, settings, friends, push, dev)
   streak.js       ★ streak engine: reconcile, completeTask, freezes, repair, milestones, comeback, calendar
   reminders.js    3 escalating daily nudges
-  friends.js      invites, friend streaks, leaderboards, friend notifications
+  friends.js      invites, friend streaks, friend notifications
+  leaderboard.js  ranked boards: streak, level points per course+level, longest, XP
   notify.js       inbox + Web Push (VAPID keys auto-generated)
   auth.js         JWT sign/verify middleware
   db.js           SQLite schema (users, daily_log, lesson_attempts, level_progress, friendships, badges, notifications…)
@@ -102,7 +111,7 @@ public/
   index.html, styles.css, sw.js (push), manifest.json
   js/app.js       router + shell     js/components.js  reusable UI
   js/events.js    celebrations / freeze / welcome-back screens
-  js/screens/     home, calendar, repair, settings, learn, lesson, friends, profile, history, inbox, auth, pick
+  js/screens/     home, calendar, repair, settings, learn, lesson, leaderboard, friends, profile, history, inbox, auth, pick
 test/streak.test.js
 ```
 
@@ -139,6 +148,7 @@ test/streak.test.js
 | Settings | `#/settings` | Reminder time, notifications, push, timezone, theme, course, account, dev tools |
 | Learn | `#/learn` | Lesson path for the current level, list of your levels |
 | Lesson | `#/lesson/:id` | Notes before, 5 questions with instant feedback, notes after, results |
+| Leaderboards | `#/leaderboard` | Global or friends ranking by current streak, level points per course + level, longest streak, or XP; podium and "your rank" bar |
 | Friends | `#/friends` | Invite link, friend code, Friend Streaks, leaderboard, Hall of Fame |
 | Profile | `#/profile` | Badges, profile frame, stats, milestone progress |
 | History | `#/history`, `#/history/:id` | All previous attempts and every question with your answer |
@@ -163,6 +173,21 @@ test/streak.test.js
 | Milestones | 7 days Streak Society, 30 days Diamond Club, 100 days Hall of Fame |
 | Reminders | Morning (9 AM, or 3 h before your reminder time if earlier), your reminder time, 11:30 PM; skipped once the lesson is done |
 
+## Leaderboard rules
+
+| Board | Score | Tiebreak | Who appears |
+|---|---|---|---|
+| 🔥 Streak | Current streak as of today (a streak that has already lapsed counts as 0 unless freezes would cover it) | Longest streak | Everyone with a streak above 0, plus you |
+| 📚 Level | **Level points** for the chosen course + level = sum of your best score on each lesson in that level (3 lessons × 5 questions = max 15) | Lessons finished in that level | Everyone who has scored in that course + level, plus you if you've started it |
+| 🏆 Longest | Longest streak ever | Current streak | Everyone with a longest streak above 0, plus you |
+| ⚡ XP | Total XP (10 per correct answer, doubled on Comeback days) | Current streak | Everyone with XP, plus you |
+
+- **Scope:** *Everyone* ranks all learners; *Friends* ranks you and the people you are friends with.
+- **Ranks:** equal scores (including the tiebreak) share a rank, so positions go 1, 2, 2, 4.
+- **Size:** the top 50 are listed. Your own rank always shows in the pinned "You're #N" bar, with how far you are from the person just above you.
+- **Example:** on Python · Beginner, Ravi scored 2/5 on lesson 1 and 5/5 on lesson 2, so he has 7 points. Amy scored 5/5 on lesson 1 only, so she has 5 points. Ravi ranks above Amy, and Amy can pass him by playing lesson 2 or replaying lessons for a better score.
+- Viewing a leaderboard never changes anyone's streak or freezes.
+
 ## API reference
 
 All endpoints except register, login, tracks, leaderboard and push key need `Authorization: Bearer <token>`.
@@ -186,6 +211,7 @@ All endpoints except register, login, tracks, leaderboard and push key need `Aut
 | GET | `/api/notifications`, POST `/api/notifications/read` | Inbox |
 | GET | `/api/push/key`, POST `/api/push/subscribe` | Web Push setup |
 | GET | `/api/friends`, POST `/api/friends/accept` | Friend Streaks, leaderboard, invites |
+| GET | `/api/leaderboards?board=&scope=&track=&level=` | Ranked board. `board`: `streak`, `level`, `longest`, `xp`. `scope`: `global` or `friends`. `track` and `level` apply to the level board → `{rows: [{rank, name, value, streak, badge, me}], me: {rank, value}, total}` |
 | GET | `/api/leaderboard` | Public Hall of Fame and top streaks |
 | GET | `/api/profile` | Badges and stats |
 | POST | `/api/dev/*` | Time travel, coins, run reminders (only with `DEV_TOOLS=1`) |

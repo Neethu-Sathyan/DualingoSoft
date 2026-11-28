@@ -258,3 +258,47 @@ test('calendar: 30 days with completed / freeze / missed', async () => {
   assert.equal(s.calendar.at(-1).status, 'completed');
   assert.equal(s.calendar.at(-2).status, 'none', 'before signup');
 });
+
+test('leaderboards: streak, longest, level (per course+level), xp, friends scope', async () => {
+  clock.reset();
+  const t1 = await register('lb_amy');
+  const code = (await api('GET', '/api/friends', null, t1)).body.inviteCode;
+  const t2 = await register('lb_ben', 'America/New_York', code);
+  const t3 = await register('lb_cal');
+  // amy: 2-day streak, 5/5 on py-b1; ben: 1-day streak, 2/5 on py-b1 + 5/5 on py-b2; cal: C++ only
+  await lesson(t1); day(); await lesson(t1);
+  await api('POST', '/api/lessons/py-b1/complete', { answers: [0, 'print', 0, 0, 0] }, t2);
+  await api('POST', '/api/lessons/py-b2/complete', { answers: [1, 0, '**', 1, 1] }, t2);
+  await api('POST', '/api/me/level', { track: 'cpp', level: 'beginner' }, t3);
+  await api('POST', '/api/lessons/cpp-b1/complete', { answers: [1, 'iostream', 2, '<<', 1] }, t3);
+
+  let r = (await api('GET', '/api/leaderboards?board=streak', null, t1)).body;
+  const amy = r.rows.find((x) => x.username === 'lb_amy');
+  const ben = r.rows.find((x) => x.username === 'lb_ben');
+  assert.equal(amy.value, 2);
+  assert.ok(amy.rank < ben.rank, 'longer streak ranks higher');
+  assert.equal(r.me.rank, amy.rank);
+
+  r = (await api('GET', '/api/leaderboards?board=level&track=python&level=beginner', null, t1)).body;
+  assert.equal(r.maxPoints, 15);
+  const lvAmy = r.rows.find((x) => x.username === 'lb_amy'), lvBen = r.rows.find((x) => x.username === 'lb_ben');
+  assert.equal(lvBen.value, 7, 'best scores summed across lessons: 2 + 5');
+  assert.equal(lvBen.lessonsDone, 2);
+  assert.equal(lvAmy.value, 5);
+  assert.ok(lvBen.rank < lvAmy.rank);
+  assert.ok(!r.rows.some((x) => x.username === 'lb_cal'), 'C++ player not on the Python board');
+
+  r = (await api('GET', '/api/leaderboards?board=level&track=cpp&level=beginner', null, t3)).body;
+  assert.equal(r.rows.find((x) => x.me).value, 5);
+
+  r = (await api('GET', '/api/leaderboards?board=streak&scope=friends', null, t1)).body;
+  assert.deepEqual(r.rows.map((x) => x.username).sort(), ['lb_amy', 'lb_ben']);
+
+  r = (await api('GET', '/api/leaderboards?board=xp', null, t2)).body;
+  assert.ok(r.rows.every((x, i, a) => i === 0 || a[i - 1].value >= x.value), 'sorted by XP');
+  r = (await api('GET', '/api/leaderboards?board=longest', null, t1)).body;
+  assert.ok(r.rows.find((x) => x.me).value >= 2);
+
+  assert.equal((await api('GET', '/api/leaderboards?board=nope', null, t1)).status, 400);
+  assert.equal((await api('GET', '/api/leaderboards')).status, 401);
+});

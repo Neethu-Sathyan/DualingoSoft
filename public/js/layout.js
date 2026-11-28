@@ -13,7 +13,7 @@ export function TopBar() {
 }
 
 const TABS = [
-  ['/home', '🏠', 'Home'], ['/learn', '📚', 'Learn'], ['/friends', '🤝', 'Friends'], ['/profile', '🏅', 'Profile'], ['/settings', '⚙️', 'Settings'],
+  ['/home', '🏠', 'Home'], ['/learn', '📚', 'Learn'], ['/leaderboard', '🏆', 'Ranks'], ['/friends', '🤝', 'Friends'], ['/profile', '🏅', 'Profile'], ['/settings', '⚙️', 'Settings'],
 ];
 export function TabBar(active) {
   return h('nav', { class: 'tabbar' }, TABS.map(([path, ico, label]) =>
