@@ -1,0 +1,22 @@
+# Render Blueprint: one free web service.
+# Deploy: https://render.com/deploy?repo=https://github.com/Neethu-Sathyan/DualingoSoft
+services:
+  - type: web
+    name: dualigosoft
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: 22.13.1
+      - key: JWT_SECRET
+        generateValue: true
+      - key: TURSO_DATABASE_URL     # e.g. libsql://dualigosoft-yourname.turso.io
+        sync: false
+      - key: TURSO_AUTH_TOKEN       # from: Turso dashboard > database > Create token
+        sync: false
+      - key: VAPID_SUBJECT
+        value: mailto:teacher@example.com

@@ -38,6 +38,12 @@ function publicUser(u) {
 const me = (id) => db.prepare('SELECT * FROM users WHERE id = ?').get(id);
 const newInviteCode = () => crypto.randomBytes(4).toString('hex').toUpperCase();
 
+// ---------- Health (used by the host to check the app is up) ----------
+app.get('/api/health', wrap(() => {
+  const n = db.prepare('SELECT COUNT(*) n FROM users').get().n;
+  return { ok: true, db: db.mode, users: n, time: clock.now().toISOString() };
+}));
+
 // ---------- Auth ----------
 app.post('/api/auth/register', wrap((req) => {
   const { username, email, password, displayName, timezone, inviteCode } = req.body || {};

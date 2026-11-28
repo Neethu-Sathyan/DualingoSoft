@@ -15,9 +15,12 @@ npm run dev        # http://localhost:3000, with the time-travel dev panel in Se
 # or
 npm start          # production mode, no dev tools
 npm test           # 14 API/streak-engine/leaderboard tests
+npm run test:libsql  # the same tests on the libSQL driver used in the cloud
 ```
 
 Open <http://localhost:3000> on your phone or in a mobile-sized browser window. The database is created at `data/dualigosoft.db` on first run.
+
+**Put it online for free:** see [DEPLOY.md](DEPLOY.md) for a step-by-step guide (Render + Turso, no credit card), or click [Deploy to Render](https://render.com/deploy?repo=https://github.com/Neethu-Sathyan/DualingoSoft).
 
 For production set `JWT_SECRET` (see `.env.example`). If you don't, a random secret is generated once and stored in the database.
 
@@ -103,7 +106,7 @@ server/
   leaderboard.js  ranked boards: streak, level points per course+level, longest, XP
   notify.js       inbox + Web Push (VAPID keys auto-generated)
   auth.js         JWT sign/verify middleware
-  db.js           SQLite schema (users, daily_log, lesson_attempts, level_progress, friendships, badges, notifications…)
+  db.js           storage (local SQLite or Turso) + schema (users, daily_log, lesson_attempts, level_progress, friendships, badges, notifications…)
   time.js         timezone / local-date helpers
   clock.js        single source of "now" (time travel in dev)
   content/        python.js, cpp.js: lessons, notes, questions
@@ -130,7 +133,8 @@ test/streak.test.js
 | Layer | Choice |
 |---|---|
 | Server | Node.js 22.13+, Express 4 |
-| Database | SQLite through Node's built-in `node:sqlite` (one file, no setup) |
+| Database | SQLite through Node's built-in `node:sqlite` locally; a [Turso](https://turso.tech) (libSQL) cloud database when `TURSO_DATABASE_URL` is set |
+| Hosting | [Render](https://render.com) free web service via `render.yaml` (see DEPLOY.md) |
 | Auth | JWT (`jsonwebtoken`), bcrypt password hashing (`bcryptjs`) |
 | Notifications | Web Push (`web-push`, VAPID keys auto-generated) + service worker + in-app inbox |
 | Frontend | Vanilla JavaScript ES modules, no build step; Nunito font; CSS animations |
@@ -243,6 +247,7 @@ Add it to the right level array, restart the server, and it appears on the lesso
 | Everyone got logged out | `JWT_SECRET` changed, or the database was deleted; log in again |
 | No push notifications | Use localhost or HTTPS, allow notifications in the browser, then tap *Enable* in Settings |
 | Start over with a clean database | Stop the server and delete the `data/` folder |
+| Is the online version saving data? | Open `/api/health`; `"db":"turso"` means data is stored permanently |
 
 ## Notes
 - Web Push works on `localhost` and on any HTTPS deployment. On iPhone it works when the app is added to the Home Screen (iOS 16.4+). Everywhere else, the in-app inbox and banners still work.

@@ -1,11 +1,59 @@
 const path = require('path');
 const fs = require('fs');
-const { DatabaseSync } = require('node:sqlite');
 
+// Two storage modes, same synchronous API:
+//  * Local (default): a SQLite file via Node's built-in node:sqlite.
+//  * Cloud (TURSO_DATABASE_URL set): a Turso/libSQL embedded replica. Reads come from a
+//    local copy, writes go to the Turso database, so data survives restarts on free
+//    hosts whose disk is wiped (e.g. Render free web services).
+const TURSO_URL = process.env.TURSO_DATABASE_URL;
 const file = process.env.DB_FILE || path.join(__dirname, '..', 'data', 'dualigosoft.db');
 if (file !== ':memory:') fs.mkdirSync(path.dirname(file), { recursive: true });
-const db = new DatabaseSync(file);
-db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
+
+let raw;
+let mode;
+if (TURSO_URL) {
+  const Libsql = require('libsql');
+  try {
+    raw = new Libsql(file === ':memory:' ? path.join(require('os').tmpdir(), 'dualigosoft-replica.db') : file, {
+      syncUrl: TURSO_URL,
+      authToken: process.env.TURSO_AUTH_TOKEN,
+      syncPeriod: Number(process.env.TURSO_SYNC_SECONDS || 60),
+      readYourWrites: true,
+    });
+    raw.sync();
+  } catch (e) {
+    console.error(`\nCould not connect to the Turso database at ${TURSO_URL}.\nCheck TURSO_DATABASE_URL and TURSO_AUTH_TOKEN (see DEPLOY.md).\n${e.message}\n`);
+    process.exit(1);
+  }
+  mode = 'turso';
+} else if (process.env.DB_DRIVER === 'libsql') {
+  // Same driver as cloud mode but local only; used by `npm run test:libsql`.
+  raw = new (require('libsql'))(file);
+  mode = 'libsql';
+} else {
+  const { DatabaseSync } = require('node:sqlite');
+  raw = new DatabaseSync(file);
+  raw.exec('PRAGMA journal_mode = WAL;');
+  mode = 'sqlite';
+}
+
+// Thin adapter so both drivers behave the same (libsql adds a `_metadata` key to rows).
+const clean = (row) => { if (row && typeof row === 'object' && '_metadata' in row) delete row._metadata; return row; };
+const db = {
+  mode,
+  exec: (sql) => raw.exec(sql),
+  prepare(sql) {
+    const st = raw.prepare(sql);
+    return {
+      get: (...a) => clean(st.get(...a)),
+      all: (...a) => st.all(...a).map(clean),
+      run: (...a) => { const r = st.run(...a); return { changes: Number(r.changes), lastInsertRowid: Number(r.lastInsertRowid) }; },
+    };
+  },
+  sync: () => (mode === 'turso' ? raw.sync() : null),
+};
+db.exec('PRAGMA foreign_keys = ON;');
 
 db.exec(`
 CREATE TABLE IF NOT EXISTS users (
@@ -122,6 +170,9 @@ CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT NOT NULL);
 
 /** Run fn inside a transaction. */
 function tx(fn) {
+  // With a Turso replica, writes are forwarded one by one; explicit transactions are
+  // opt-in (TURSO_TRANSACTIONS=1) so the app works even where the replica can't hold one.
+  if (db.mode === 'turso' && process.env.TURSO_TRANSACTIONS !== '1') return fn();
   db.exec('BEGIN IMMEDIATE');
   try { const r = fn(); db.exec('COMMIT'); return r; } catch (e) { db.exec('ROLLBACK'); throw e; }
 }
