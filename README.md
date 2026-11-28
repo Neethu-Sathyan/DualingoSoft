@@ -32,6 +32,7 @@ Run `npm run dev`, then go to **Settings → Developer tools**. You can:
 | **+100 coins**, then Instant Repair | "Streak Restored!" celebration |
 | **+8 days** | Welcome Back screen with the Comeback Bonus (double coins & XP) |
 | **+1 hour** / **Run reminders** | Reminder nudges in the 🔔 inbox |
+| Sign up 2-3 accounts (e.g. in private windows), finish lessons, add each other as friends | The 🏆 **Ranks** tab fills up: podium, your rank, Everyone vs Friends |
 
 Time travel moves the server clock for everyone, so use it only locally. **Reset clock** puts it back.
 
@@ -171,6 +172,21 @@ test/streak.test.js
 | Lapsed | 7 or more days without a lesson; triggers Welcome Back + Comeback Bonus for that day |
 | Milestones | 7 days Streak Society, 30 days Diamond Club, 100 days Hall of Fame |
 | Reminders | Morning (9 AM, or 3 h before your reminder time if earlier), your reminder time, 11:30 PM; skipped once the lesson is done |
+
+## Leaderboard rules
+
+| Board | Score | Tiebreak | Who appears |
+|---|---|---|---|
+| 🔥 Streak | Current streak as of today (a streak that has already lapsed counts as 0 unless freezes would cover it) | Longest streak | Everyone with a streak above 0, plus you |
+| 📚 Level | **Level points** for the chosen course + level = sum of your best score on each lesson in that level (3 lessons × 5 questions = max 15) | Lessons finished in that level | Everyone who has scored in that course + level, plus you if you've started it |
+| 🏆 Longest | Longest streak ever | Current streak | Everyone with a longest streak above 0, plus you |
+| ⚡ XP | Total XP (10 per correct answer, doubled on Comeback days) | Current streak | Everyone with XP, plus you |
+
+- **Scope:** *Everyone* ranks all learners; *Friends* ranks you and the people you are friends with.
+- **Ranks:** equal scores (including the tiebreak) share a rank, so positions go 1, 2, 2, 4.
+- **Size:** the top 50 are listed. Your own rank always shows in the pinned "You're #N" bar, with how far you are from the person just above you.
+- **Example:** on Python · Beginner, Ravi scored 2/5 on lesson 1 and 5/5 on lesson 2, so he has 7 points. Amy scored 5/5 on lesson 1 only, so she has 5 points. Ravi ranks above Amy, and Amy can pass him by playing lesson 2 or replaying lessons for a better score.
+- Viewing a leaderboard never changes anyone's streak or freezes.
 
 ## API reference
 
