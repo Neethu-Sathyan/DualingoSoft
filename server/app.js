@@ -11,6 +11,7 @@ const content = require('./content');
 const friends = require('./friends');
 const notifyMod = require('./notify');
 const reminders = require('./reminders');
+const leaderboard = require('./leaderboard');
 
 const app = express();
 app.use(express.json({ limit: '100kb' }));
@@ -233,6 +234,8 @@ app.post('/api/friends/accept', requireAuth, wrap((req) => {
   return { created: r.created, friend: { name: r.inviter.display_name }, board: friends.board(req.userId) };
 }));
 app.get('/api/leaderboard', wrap(() => friends.publicBoard()));
+// Ranked leaderboards: ?board=streak|longest|level|xp&scope=global|friends&track=python|cpp&level=beginner|intermediate|advanced
+app.get('/api/leaderboards', requireAuth, wrap((req) => leaderboard.build(req.userId, req.query)));
 
 // ---------- Badges / profile ----------
 app.get('/api/profile', requireAuth, wrap((req) => {

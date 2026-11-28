@@ -92,4 +92,4 @@ function publicBoard() {
   return { hallOfFame: hall, top };
 }
 
-module.exports = { acceptInvite, board, announceCompletion, publicBoard, friendStreak, friendsOf };
+module.exports = { acceptInvite, board, announceCompletion, publicBoard, friendStreak, friendsOf, effectiveStreak };
