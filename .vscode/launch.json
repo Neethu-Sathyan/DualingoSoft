@@ -1,0 +1,33 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Run DualigoSoft (with time machine)",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "uvicorn",
+      "args": [
+        "app.main:app",
+        "--port",
+        "3000"
+      ],
+      "env": {
+        "DEV_TOOLS": "1"
+      },
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "Run DualigoSoft (like the real app)",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "uvicorn",
+      "args": [
+        "app.main:app",
+        "--port",
+        "3000"
+      ],
+      "env": {},
+      "console": "integratedTerminal"
+    }
+  ]
+}

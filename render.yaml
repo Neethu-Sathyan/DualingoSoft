@@ -1,0 +1,25 @@
+# Render Blueprint: the FastAPI server as one free web service.
+# Deploy: https://render.com/deploy?repo=https://github.com/Neethu-Sathyan/DualingoSoft
+services:
+  - type: web
+    name: dualigosoft-api
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    # One process: it keeps the whole database in step, and the free server has one small CPU.
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT --no-access-log --proxy-headers
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.5
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_TTL                # students stay logged in this long; each login is heavy work for the free server
+        value: 30d
+      - key: TURSO_DATABASE_URL     # e.g. libsql://dualigosoft-yourname.turso.io
+        sync: false
+      - key: TURSO_AUTH_TOKEN       # from: Turso dashboard > database > Create token
+        sync: false
+      - key: VAPID_SUBJECT
+        value: mailto:teacher@example.com
